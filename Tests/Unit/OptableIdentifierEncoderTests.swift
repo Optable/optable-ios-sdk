@@ -244,6 +244,21 @@ class OptableIdentifierEncoderTests: XCTestCase {
         XCTAssertEqual("", SUT.raw("p:+15551234567"))
     }
 
+    func test_raw_matchesTypeRegardlessOfCaseAndWhitespace() {
+        let hem = "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3"
+
+        // A plaintext Email or Phone number with a padded or uppercase type is still dropped.
+        XCTAssertEqual("", SUT.raw(" e:test@foobarbaz.com"))
+        XCTAssertEqual("", SUT.raw("E:test@foobarbaz.com"))
+        XCTAssertEqual("", SUT.raw(" P :+15551234567"))
+
+        // A hash with a padded or uppercase type is sent under the known type.
+        XCTAssertEqual("e:\(hem)", SUT.raw(" E :\(hem)"))
+
+        // An unknown type is sent trimmed and lowercased, with its value as given.
+        XCTAssertEqual("xyz:Some Value", SUT.raw(" XYZ :Some Value"))
+    }
+
     func test_raw_rejectsMalformedValues() {
         XCTAssertEqual("", SUT.raw("xyz"))
         XCTAssertEqual("", SUT.raw("xyz:"))

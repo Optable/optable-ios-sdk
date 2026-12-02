@@ -44,17 +44,22 @@ enum OptableIdentifierEncoder {
     }
 
     /// Builds Extended Identifier from a pre-encoded "type:value" string.
+    /// The type is trimmed and lowercased first, so " e" or "E" is matched as "e" rather than sent as an unknown type.
     /// A known type is encoded like its case, so an "e" or "p" value that is not a SHA256 digest is dropped.
-    /// An unknown type is sent as given. Returns an empty string when the type or value is missing or only whitespace.
+    /// An unknown type is sent with its value as given. Returns an empty string when the type or value is missing or only whitespace.
     static func raw(_ value: String) -> String {
-        if let known = OptableIdentifier(extendedIdentifier: value) {
+        let parts = value.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return "" }
+
+        let type = parts[0].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let rest = String(parts[1])
+        guard type.isEmpty == false, rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return "" }
+
+        let normalized = "\(type):\(rest)"
+        if let known = OptableIdentifier(extendedIdentifier: normalized) {
             return eid(known)
         }
-        let parts = value.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
-        guard parts.count == 2,
-              parts[0].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
-              parts[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return "" }
-        return value
+        return normalized
     }
 
     /// Builds Extended Identifier from an already-hashed Email address (HEM).
