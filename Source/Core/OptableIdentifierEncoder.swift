@@ -51,7 +51,7 @@ enum OptableIdentifierEncoder {
         let parts = value.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
         guard parts.count == 2 else { return "" }
 
-        let type = parts[0].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let type = OptableIdentifier.raw(value).prefix
         let rest = String(parts[1])
         guard type.isEmpty == false, rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return "" }
 

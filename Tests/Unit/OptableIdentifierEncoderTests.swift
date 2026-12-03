@@ -272,6 +272,13 @@ class OptableIdentifierEncoderTests: XCTestCase {
         XCTAssertEqual("xyz", OptableIdentifier.raw("xyz:abc").prefix)
         XCTAssertEqual("e", OptableIdentifier.raw("e:abc").prefix)
         XCTAssertEqual("", OptableIdentifier.raw(":abc").prefix)
+
+        // The prefix is the type that is sent, trimmed and lowercased.
+        let hem = "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3"
+        let id = OptableIdentifier.raw(" E :\(hem)")
+        XCTAssertEqual("e", id.prefix)
+        XCTAssertEqual("\(id.prefix):\(hem)", id.extendedIdentifier)
+        XCTAssertEqual("xyz", OptableIdentifier.raw(" XYZ :abc").prefix)
     }
 
     // MARK: Legacy

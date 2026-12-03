@@ -48,7 +48,8 @@ public enum OptableIdentifier: Sendable {
     case hashedPhoneNumber(String) // p
 
     // Pre-encoded "type:value" Extended Identifier, for types without a case above.
-    // A known type is checked and normalized like its case ("e" and "p" must already be SHA256 hashes); an unknown one is sent as given.
+    // The type is trimmed and lowercased. A known type is checked and normalized like its case ("e" and "p" must already be SHA256 hashes);
+    // an unknown one is sent with its value as given.
     case raw(String) // type
 
     public var prefix: String {
@@ -71,7 +72,9 @@ public enum OptableIdentifier: Sendable {
         case .optableVID: return "v"
         case .hem: return "e"
         case .hashedPhoneNumber: return "p"
-        case let .raw(value): return value.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+        case let .raw(value):
+            let type = value.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
+            return type.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         }
     }
 
