@@ -72,7 +72,7 @@ public extension OptableSDK {
 
      Instead of completion callbacks, delegate methods are called.
      */
-    @objc(profileWithTraits:id:neighbors:error:)
+    @objc(profileWithTraits:identifier:neighbors:error:)
     func profile(traits: [String: Any], id: OptableSDKIdentifier?, neighbors: [OptableSDKIdentifier]?) throws {
         try profile(traits: traits, id: id, neighbors: neighbors, hids: nil)
     }
@@ -84,7 +84,7 @@ public extension OptableSDK {
 
      Instead of completion callbacks, delegate methods are called.
      */
-    @objc(profileWithTraits:id:neighbors:hids:error:)
+    @objc(profileWithTraits:identifier:neighbors:hids:error:)
     func profile(traits: [String: Any], id: OptableSDKIdentifier?, neighbors: [OptableSDKIdentifier]?, hids: [OptableSDKIdentifier]?) throws {
         let bridgedId = id.flatMap({ OptableIdentifier(objc: $0) })
         let bridgedNeighbors = neighbors?.compactMap({ OptableIdentifier(objc: $0) })

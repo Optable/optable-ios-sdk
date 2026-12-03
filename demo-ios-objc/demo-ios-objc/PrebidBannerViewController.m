@@ -75,7 +75,7 @@
                    properties: @{ @"example": @"value" }
                         error: &error];
     [OPTABLE profileWithTraits: @{ @"example": @"value", @"anotherExample": @123, @"thirdExample": @YES }
-                            id: [OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_Custom value:@"demo-user-1234"]
+                    identifier: [OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_Custom value:@"demo-user-1234"]
                      neighbors: @[[OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_EmailAddress value:@"some.email@address.com"]]
                          error: &error];
 }
@@ -95,7 +95,7 @@
                    properties: @{ @"example": @"value" }
                         error: &error];
     [OPTABLE profileWithTraits: @{ @"example": @"value", @"anotherExample": @123, @"thirdExample": @YES }
-                            id: [OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_Custom value:@"demo-user-1234"]
+                    identifier: [OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_Custom value:@"demo-user-1234"]
                      neighbors: @[[OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_EmailAddress value:@"some.email@address.com"]]
                          error: &error];
 }

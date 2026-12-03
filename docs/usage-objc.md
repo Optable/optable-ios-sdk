@@ -176,18 +176,18 @@ To associate key value traits with the device, for eventual audience assembly, y
 ...
 NSError *error = nil;
 [OPTABLE profileWithTraits: @{ @"gender": @"F", @"age": @38, @"hasAccount": @YES }
-                        id: nil
+                identifier: nil
                  neighbors: nil
                      error: &error];
 ```
 
 On success, the delegate's `profileOk` receives the `OptableTargeting` for the profile, which is also cached for `targetingFromCache`.
 
-You can optionally pass an `id` to associate the traits with instead of the device's passport, a list of `neighbors` (related identifiers to link to it), and hint identifiers (`hids`), as in `targeting`. They are `OptableSDKIdentifier` values, encoded the same way as for `identify`, so Email addresses and phone numbers are hashed before they leave the device:
+You can optionally pass an `identifier` to associate the traits with instead of the device's passport, a list of `neighbors` (related identifiers to link to it), and hint identifiers (`hids`), as in `targeting`. They are `OptableSDKIdentifier` values, encoded the same way as for `identify`, so Email addresses and phone numbers are hashed before they leave the device:
 
 ```objective-c
 [OPTABLE profileWithTraits: @{ @"hasAccount": @YES }
-                        id: [OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_Custom value:@"user-1234"]
+                identifier: [OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_Custom value:@"user-1234"]
                  neighbors: @[
                      [OptableSDKIdentifier identifierWithType:OptableSDKIdentifierType_EmailAddress value:@"some.email@address.com"]
                  ]
@@ -195,9 +195,9 @@ You can optionally pass an `id` to associate the traits with instead of the devi
                      error: &error];
 ```
 
-On the DCN, `profile` works like an `identify` call followed by a `targeting` call: the `neighbors` are linked to the profile, then targeting is resolved for the `id`, or for the device's passport when no `id` is given. The request carries the same [resolver-specific parameters](#resolver-specific-parameters) as `targeting`, and the device IDFA is added to both `neighbors` and `hids` under the same rules.
+On the DCN, `profile` works like an `identify` call followed by a `targeting` call: the `neighbors` are linked to the profile, then targeting is resolved for the `identifier`, or for the device's passport when no `identifier` is given. The request carries the same [resolver-specific parameters](#resolver-specific-parameters) as `targeting`, and the device IDFA is added to both `neighbors` and `hids` under the same rules.
 
-- If the `id` is dropped when encoded, for example an `OptableSDKIdentifierType_HEM` identifier that isn't a SHA-256 digest, `profile` returns `NO` with an error without sending the request, so the traits are never attached to the passport instead. The error names the identifier type, not its value.
+- If the `identifier` is dropped when encoded, for example an `OptableSDKIdentifierType_HEM` identifier that isn't a SHA-256 digest, `profile` returns `NO` with an error without sending the request, so the traits are never attached to the passport instead. The error names the identifier type, not its value.
 - The DCN rejects a whole call that has more than 64 neighbors, so the SDK sends at most `OptableSDK.maxProfileNeighbors` (64), the IDFA first, and drops the rest. Neighbors and `hids` that are dropped when encoded are left out, as with `identify`.
 
 ### Targeting API
