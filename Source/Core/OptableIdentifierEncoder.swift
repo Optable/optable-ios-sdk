@@ -30,6 +30,7 @@ enum OptableIdentifierEncoder {
         case let .optableVID(value): vid(prefix, value)
         case let .hem(value): hem(prefix, value)
         case let .hashedPhoneNumber(value): hashedPhoneNumber(prefix, value)
+        case let .raw(value): raw(value)
         }
 
         // An identifier whose value is empty once normalized is dropped rather than sent as "prefix:"
@@ -40,6 +41,25 @@ enum OptableIdentifierEncoder {
             return ""
         }
         return eid
+    }
+
+    /// Builds Extended Identifier from a pre-encoded "type:value" string.
+    /// The type is trimmed and lowercased first, so " e" or "E" is matched as "e" rather than sent as an unknown type.
+    /// A known type is encoded like its case, so an "e" or "p" value that is not a SHA256 digest is dropped.
+    /// An unknown type is sent with its value as given. Returns an empty string when the type or value is missing or only whitespace.
+    static func raw(_ value: String) -> String {
+        let parts = value.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return "" }
+
+        let type = OptableIdentifier.raw(value).prefix
+        let rest = String(parts[1])
+        guard type.isEmpty == false, rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return "" }
+
+        let normalized = "\(type):\(rest)"
+        if let known = OptableIdentifier(extendedIdentifier: normalized) {
+            return eid(known)
+        }
+        return normalized
     }
 
     /// Builds Extended Identifier from an already-hashed Email address (HEM).
