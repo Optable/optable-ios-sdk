@@ -73,20 +73,20 @@ public extension OptableSDK {
      Instead of completion callbacks, delegate methods are called.
      */
     @objc(profileWithTraits:identifier:neighbors:error:)
-    func profile(traits: [String: Any], id: OptableSDKIdentifier?, neighbors: [OptableSDKIdentifier]?) throws {
-        try profile(traits: traits, id: id, neighbors: neighbors, hids: nil)
+    func profile(traits: [String: Any], identifier: OptableSDKIdentifier?, neighbors: [OptableSDKIdentifier]?) throws {
+        try profile(traits: traits, identifier: identifier, neighbors: neighbors, hids: nil)
     }
 
     /**
      This is the Objective-C compatible version of the `profile(traits, id, neighbors, hids, completion)` API:
-     `neighbors` are linked to the `id` or passport, while `hids` are hint identifiers driving resolver-specific
+     `neighbors` are linked to the `identifier` or passport, while `hids` are hint identifiers driving resolver-specific
      identity resolution such as ID5 Mobile In-App, as in `targeting`.
 
      Instead of completion callbacks, delegate methods are called.
      */
     @objc(profileWithTraits:identifier:neighbors:hids:error:)
-    func profile(traits: [String: Any], id: OptableSDKIdentifier?, neighbors: [OptableSDKIdentifier]?, hids: [OptableSDKIdentifier]?) throws {
-        let bridgedId = id.flatMap({ OptableIdentifier(objc: $0) })
+    func profile(traits: [String: Any], identifier: OptableSDKIdentifier?, neighbors: [OptableSDKIdentifier]?, hids: [OptableSDKIdentifier]?) throws {
+        let bridgedId = identifier.flatMap({ OptableIdentifier(objc: $0) })
         let bridgedNeighbors = neighbors?.compactMap({ OptableIdentifier(objc: $0) })
         let bridgedHIds = hids?.compactMap({ OptableIdentifier(objc: $0) })
 
