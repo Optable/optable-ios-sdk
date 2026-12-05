@@ -25,6 +25,8 @@ dependencies: [
 
 Version 1.4.0 is the last version of the SDK published to [CocoaPods](https://cocoapods.org/), whose trunk became read-only on December 2, 2026. Later versions are available through Swift Package Manager only.
 
+To upgrade an app from 1.x, see the [migration guide](docs/migrating-to-2.0.md).
+
 ## Usage
 
 Simplest usage example:
