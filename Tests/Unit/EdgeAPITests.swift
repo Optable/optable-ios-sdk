@@ -121,6 +121,37 @@ class EdgeAPITests: XCTestCase {
         XCTAssertEqual(generatedURLComponents.queryItems!.first(where: { $0.name == "gpp_sid" })!.value, "2,7")
     }
 
+    func test_url_generation_privacy_regulations_gdpr_values_fall_back_separately() throws {
+        UserDefaults.standard.set(nil, forKey: IABConsent.Keys.IABGPP_2_TCString)
+        UserDefaults.standard.set(nil, forKey: IABConsent.Keys.IABGPP_HDR_GppString)
+        UserDefaults.standard.set(nil, forKey: IABConsent.Keys.IABGPP_GppSID)
+
+        func gdprParams(_ config: OptableConfig) -> (gdpr: String?, gdprConsent: String?) {
+            let url = OptableSDK(config: config).api.buildEdgeAPIURL(endpoint: T.api.endpoint.identify)!
+            let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems ?? []
+            return (queryItems.first(where: { $0.name == "gdpr" })?.value, queryItems.first(where: { $0.name == "gdpr_consent" })?.value)
+        }
+
+        // The CMP says GDPR applies but has no consent string yet, e.g. while its prompt is open.
+        UserDefaults.standard.set("1", forKey: IABConsent.Keys.IABTCF_gdprApplies)
+        UserDefaults.standard.set(nil, forKey: IABConsent.Keys.IABTCF_TCString)
+        var config = OptableConfig(tenant: T.api.tenant.prebidtest, originSlug: T.api.slug.iosSDK)
+        XCTAssertEqual(gdprParams(config).gdpr, "1")
+        XCTAssertNil(gdprParams(config).gdprConsent)
+
+        // A config consent string without config.gdpr takes gdpr from the CMP.
+        config.gdprConsent = "gdprConsent"
+        XCTAssertEqual(gdprParams(config).gdpr, "1")
+        XCTAssertEqual(gdprParams(config).gdprConsent, "gdprConsent")
+
+        // config.gdpr alone is sent.
+        UserDefaults.standard.set(nil, forKey: IABConsent.Keys.IABTCF_gdprApplies)
+        config = OptableConfig(tenant: T.api.tenant.prebidtest, originSlug: T.api.slug.iosSDK)
+        config.gdpr = 0
+        XCTAssertEqual(gdprParams(config).gdpr, "0")
+        XCTAssertNil(gdprParams(config).gdprConsent)
+    }
+
     func test_url_generation_privacy_regulations_global_legacyGPPKey() throws {
         UserDefaults.standard.set(nil, forKey: IABConsent.Keys.IABGPP_HDR_GppString)
         UserDefaults.standard.set(nil, forKey: IABConsent.Keys.IABGPP_GppSID)
