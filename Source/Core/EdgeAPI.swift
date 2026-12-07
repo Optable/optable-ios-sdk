@@ -273,16 +273,13 @@ extension EdgeAPI {
             components.queryItems?.append(.init(name: "reg", value: reg))
         }
 
-        if let gdprConsent = config.gdprConsent, let gdpr = config.gdpr?.boolValue {
-            components.queryItems?.append(contentsOf: [
-                .init(name: "gdpr_consent", value: gdprConsent),
-                .init(name: "gdpr", value: "\(gdpr ? 1 : 0)"),
-            ])
-        } else if let globalGDPRConsent = IABConsent.gdprTC, let globalGDPR = IABConsent.gdprApplies {
-            components.queryItems?.append(contentsOf: [
-                .init(name: "gdpr_consent", value: globalGDPRConsent),
-                .init(name: "gdpr", value: "\(globalGDPR ? 1 : 0)"),
-            ])
+        // Each value falls back to the CMP's on its own: GDPR can apply before the CMP has stored a consent string.
+        if let gdprConsent = config.gdprConsent ?? IABConsent.gdprTC {
+            components.queryItems?.append(.init(name: "gdpr_consent", value: gdprConsent))
+        }
+
+        if let gdpr = config.gdpr?.boolValue ?? IABConsent.gdprApplies {
+            components.queryItems?.append(.init(name: "gdpr", value: "\(gdpr ? 1 : 0)"))
         }
 
         // The CMP's section IDs are only used with the CMP's GPP string, never with one set in config.
