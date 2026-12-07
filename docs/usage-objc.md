@@ -289,6 +289,17 @@ The default is `OptableConfig.defaultCacheTTL`, which is 24 hours. Setting `cach
 | `gamTargetingKeywords` | `NSDictionary *` (nullable) | Key-values ready to use as Google Ad Manager custom targeting. For each audience in the response, the key is the audience's `keyspace` and the value is its audience IDs, joined with commas. `nil` when the response has no `audience` field, and empty when it has no audiences with a `keyspace`. |
 | `ortb2` | `NSString *` (nullable) | The response's `ortb2` object as a JSON string, ready to pass to Prebid Mobile. `nil` when the response contains no `ortb2` object. |
 
+### Passport and visitor ID
+
+The DCN returns a _passport_ (a signed JWT) that the SDK stores and sends back on every call. It encodes the _visitor ID_ the DCN uses to identify the device. Both can be read from the SDK:
+
+```objective-c
+NSString *passport = [OPTABLE passport];   // nullable, the raw JWT
+NSString *visitorId = [OPTABLE visitorId]; // nullable, the passport's `id` claim
+```
+
+Both return `nil` until a call to the DCN has returned a passport. They are stored per host, tenant and source.
+
 ### Witness API
 
 To send real-time event data from the user's device to the DCN for eventual audience assembly, you can call the witness API as follows:
