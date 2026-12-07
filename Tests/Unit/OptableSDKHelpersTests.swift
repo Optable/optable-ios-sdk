@@ -143,9 +143,13 @@ class OptableSDKHelpersTests: XCTestCase {
     }
 
     // MARK: Version
-    func test_version_notUnknown() {
-        // Should resolve to something like ios-<marketing>-<build>
-        XCTAssertNotEqual(OptableSDK.version, "ios-unknown")
-        XCTAssertTrue(OptableSDK.version.hasPrefix("ios-"))
+    func test_version_matchesFrameworkVersion() throws {
+        // The framework built from the Xcode project carries MARKETING_VERSION and CURRENT_PROJECT_VERSION,
+        // so this fails when the release bumps those without the constant.
+        let info = try XCTUnwrap(Bundle(for: OptableSDK.self).infoDictionary)
+        let marketingVersion = try XCTUnwrap(info["CFBundleShortVersionString"] as? String)
+        let buildNumber = try XCTUnwrap(info["CFBundleVersion"] as? String)
+
+        XCTAssertEqual(OptableSDK.version, "ios-\(marketingVersion)-\(buildNumber)")
     }
 }

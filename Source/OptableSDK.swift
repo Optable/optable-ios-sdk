@@ -60,17 +60,10 @@ public final class OptableSDK: NSObject {
         self.api = EdgeAPI(config)
     }
 
-    /// OptableSDK version
-    static var version: String {
-        let sdkBundle = Bundle(for: OptableSDK.self)
-
-        guard
-            let marketingVersion = sdkBundle.infoDictionary?["CFBundleShortVersionString"] as? String,
-            let buildNumber = sdkBundle.infoDictionary?["CFBundleVersion"] as? String
-        else { return "ios-unknown" }
-
-        return ["ios", marketingVersion, buildNumber].joined(separator: "-")
-    }
+    /// OptableSDK version, as `ios-<MARKETING_VERSION>-<CURRENT_PROJECT_VERSION>`.
+    /// A constant because Swift Package Manager links the SDK into the app, where reading it from
+    /// `Bundle(for: OptableSDK.self)` returns the app's own version.
+    static let version = "ios-1.4.0-1"
 }
 
 // MARK: - Sendable
