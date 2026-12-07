@@ -128,6 +128,8 @@ class OptableIdentifiersTests: XCTestCase {
         // A SHA256 is passed through, not hashed a second time.
         XCTAssertEqual("e:\(hem)", try eid("e", hem))
         XCTAssertEqual("p:\(hem)", try eid("p", hem))
+        XCTAssertEqual("e:\(hem)", try eid("e", " \(hem)\n"))
+        XCTAssertEqual("p:\(hem)", try eid("p", " \(hem) "))
 
         // A plaintext value still gets hashed, as it did before.
         XCTAssertEqual(OptableIdentifier.emailAddress(email).extendedIdentifier, try eid("e", email))
