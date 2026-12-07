@@ -180,6 +180,33 @@ public extension OptableSDK {
     }
 }
 
+// MARK: - Passport
+public extension OptableSDK {
+    /// The passport (a signed JWT) the DCN returned for this device, or nil until a call to the DCN has returned one.
+    /// It is stored per host, tenant and source.
+    @objc
+    func passport() -> String? {
+        api.storage.getPassport()
+    }
+
+    /// The visitor ID the DCN uses to identify this device: the `id` claim of the passport, or nil until a call to
+    /// the DCN has returned a passport.
+    @objc
+    func visitorId() -> String? {
+        guard let payload = passport()?.split(separator: ".").dropFirst().first else { return nil }
+
+        // The JWT payload is base64url without padding
+        var base64 = payload.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
+
+        guard let data = Data(base64Encoded: base64),
+              let claims = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+
+        return claims["id"] as? String
+    }
+}
+
 // MARK: - Witness
 public extension OptableSDK {
     /**

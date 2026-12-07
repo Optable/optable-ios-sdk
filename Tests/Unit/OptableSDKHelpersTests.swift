@@ -142,6 +142,28 @@ class OptableSDKHelpersTests: XCTestCase {
         XCTAssertFalse(message.contains("data:"))
     }
 
+    // MARK: Passport
+    func test_passport_and_visitorId() {
+        // A tenant unique to this run, since UserDefaults outlives it.
+        let sdk = OptableSDK(config: OptableConfig(tenant: "tenant-\(UUID().uuidString)", originSlug: "slug"))
+        XCTAssertNil(sdk.passport())
+        XCTAssertNil(sdk.visitorId())
+
+        let payload = Data(#"{"id":"visitor-123","exp":1}"#.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        let jwt = "eyJhbGciOiJIUzI1NiJ9.\(payload).signature"
+        sdk.api.storage.setPassport(jwt)
+
+        XCTAssertEqual(sdk.passport(), jwt)
+        XCTAssertEqual(sdk.visitorId(), "visitor-123")
+
+        sdk.api.storage.setPassport("not-a-jwt")
+        XCTAssertEqual(sdk.passport(), "not-a-jwt")
+        XCTAssertNil(sdk.visitorId())
+    }
+
     // MARK: Version
     func test_version_notUnknown() {
         // Should resolve to something like ios-<marketing>-<build>
