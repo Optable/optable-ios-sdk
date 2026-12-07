@@ -15,34 +15,20 @@ import Foundation
  are serialized by `lock`.
  */
 final class LocalStorage: NSObject, Sendable {
-    private let targetingDataKey: String
-    private let gamTargetingKeywordsKey: String
-    private let ortb2Key: String
-    private let id5SignatureKey: String
-
     let keyPfx: String = "OPTABLE"
-    let passportKey: String
-    let targetingKey: String
-    let targetingStoredAtKey: String
 
+    private let config: OptableConfig
     private let lock = NSLock()
 
     init(_ config: OptableConfig) {
-        // The key used for storage should be unique to the host+app that this instance was initialized with:
-        let base64Key: String? = [config.host, config.tenant, config.originSlug]
-            .joined(separator: "/")
-            .data(using: .utf8)?
-            .base64EncodedString()
-
-        self.passportKey = self.keyPfx + "_PASS_" + (base64Key ?? "UNKNOWN")
-        self.targetingKey = self.keyPfx + "_TGT_" + (base64Key ?? "UNKNOWN")
-
-        self.targetingDataKey = targetingKey + "_targetingData"
-        self.gamTargetingKeywordsKey = targetingKey + "_gamTargetingKeywords"
-        self.ortb2Key = targetingKey + "_ortb2"
-        self.id5SignatureKey = targetingKey + "_id5Signature"
-        self.targetingStoredAtKey = targetingKey + "_storedAt"
+        self.config = config
     }
+
+    /// The keys are derived from the config on every access, not once at init: `host`, `tenant` and `originSlug`
+    /// can change after init, and each DCN's passport and targeting must stay under its own keys.
+    var passportKey: String { keyPfx + "_PASS_" + storageKey }
+    var targetingKey: String { keyPfx + "_TGT_" + storageKey }
+    var targetingStoredAtKey: String { targetingKeys.storedAt }
 
     func getPassport() -> String? {
         return UserDefaults.standard.string(forKey: passportKey)
@@ -55,61 +41,92 @@ final class LocalStorage: NSObject, Sendable {
     /// Returns the stored targeting entry while it is younger than `cacheTTL`. An expired entry is removed
     /// from storage and reported as absent.
     func getTargeting(cacheTTL: TimeInterval) -> OptableTargeting? {
-        lock.synchronized {
-            guard let targetingData = UserDefaults.standard.object(forKey: targetingDataKey) as? [String: Any] else {
+        let keys = targetingKeys
+        return lock.synchronized {
+            guard let targetingData = UserDefaults.standard.object(forKey: keys.data) as? [String: Any] else {
                 return nil
             }
 
-            guard isTargetingFresh(cacheTTL: cacheTTL) else {
-                removeTargetingEntry()
+            guard isTargetingFresh(keys, cacheTTL: cacheTTL) else {
+                removeTargetingEntry(keys)
                 return nil
             }
 
             return OptableTargeting(
                 optableTargeting: targetingData,
-                gamTargetingKeywords: UserDefaults.standard.object(forKey: gamTargetingKeywordsKey) as? [String: Any],
-                ortb2: UserDefaults.standard.string(forKey: ortb2Key)
+                gamTargetingKeywords: UserDefaults.standard.object(forKey: keys.gamTargetingKeywords) as? [String: Any],
+                ortb2: UserDefaults.standard.string(forKey: keys.ortb2)
             )
         }
     }
 
     func setTargeting(_ targeting: OptableTargeting) {
+        let keys = targetingKeys
         lock.synchronized {
             // Decompose object explicitly
             // Because Codable/NSSecureCoding does not support heterogeneous containers such as NSDictionary([String: Any])
             // However UserDefaults does support
-            UserDefaults.standard.setValue(Date().timeIntervalSince1970, forKey: targetingStoredAtKey)
-            UserDefaults.standard.setValue(targeting.targetingData, forKey: targetingDataKey)
-            UserDefaults.standard.setValue(targeting.gamTargetingKeywords, forKey: gamTargetingKeywordsKey)
-            UserDefaults.standard.setValue(targeting.ortb2, forKey: ortb2Key)
+            UserDefaults.standard.setValue(Date().timeIntervalSince1970, forKey: keys.storedAt)
+            UserDefaults.standard.setValue(targeting.targetingData, forKey: keys.data)
+            UserDefaults.standard.setValue(targeting.gamTargetingKeywords, forKey: keys.gamTargetingKeywords)
+            UserDefaults.standard.setValue(targeting.ortb2, forKey: keys.ortb2)
         }
     }
 
     func clearTargeting() {
-        lock.synchronized { removeTargetingEntry() }
+        let keys = targetingKeys
+        lock.synchronized { removeTargetingEntry(keys) }
     }
     
     func getID5Signature() -> String? {
-        UserDefaults.standard.string(forKey: id5SignatureKey)
+        UserDefaults.standard.string(forKey: targetingKeys.id5Signature)
     }
     
     func setID5Signature(_ signature: String?) {
-        UserDefaults.standard.set(signature, forKey: id5SignatureKey)
+        UserDefaults.standard.set(signature, forKey: targetingKeys.id5Signature)
+    }
+
+    /// The UserDefaults keys of one targeting entry, read once per call so a config change mid-call can't split it.
+    private struct TargetingKeys {
+        let data: String
+        let gamTargetingKeywords: String
+        let ortb2: String
+        let id5Signature: String
+        let storedAt: String
+    }
+
+    private var targetingKeys: TargetingKeys {
+        let base = targetingKey
+        return TargetingKeys(
+            data: base + "_targetingData",
+            gamTargetingKeywords: base + "_gamTargetingKeywords",
+            ortb2: base + "_ortb2",
+            id5Signature: base + "_id5Signature",
+            storedAt: base + "_storedAt"
+        )
+    }
+
+    /// Unique to the host+tenant+source the config currently points at.
+    private var storageKey: String {
+        [config.host, config.tenant, config.originSlug]
+            .joined(separator: "/")
+            .data(using: .utf8)?
+            .base64EncodedString() ?? "UNKNOWN"
     }
 
     /// Removes every key of the targeting entry.
-    private func removeTargetingEntry() {
-        UserDefaults.standard.removeObject(forKey: targetingDataKey)
-        UserDefaults.standard.removeObject(forKey: gamTargetingKeywordsKey)
-        UserDefaults.standard.removeObject(forKey: ortb2Key)
-        UserDefaults.standard.removeObject(forKey: id5SignatureKey)
-        UserDefaults.standard.removeObject(forKey: targetingStoredAtKey)
+    private func removeTargetingEntry(_ keys: TargetingKeys) {
+        UserDefaults.standard.removeObject(forKey: keys.data)
+        UserDefaults.standard.removeObject(forKey: keys.gamTargetingKeywords)
+        UserDefaults.standard.removeObject(forKey: keys.ortb2)
+        UserDefaults.standard.removeObject(forKey: keys.id5Signature)
+        UserDefaults.standard.removeObject(forKey: keys.storedAt)
     }
 
     /// Whether the stored targeting entry was fetched recently enough to still be served, per `cacheTTL`. The caller must hold `lock`.
-    private func isTargetingFresh(cacheTTL: TimeInterval) -> Bool {
+    private func isTargetingFresh(_ keys: TargetingKeys, cacheTTL: TimeInterval) -> Bool {
         // NOTE: A missing timestamp means the entry predates cache expiry support, so its age is unknowable - treat it as expired.
-        guard let storedAt = UserDefaults.standard.object(forKey: targetingStoredAtKey) as? TimeInterval else {
+        guard let storedAt = UserDefaults.standard.object(forKey: keys.storedAt) as? TimeInterval else {
             return false
         }
         
