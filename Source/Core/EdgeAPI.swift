@@ -18,6 +18,7 @@ import WebKit
  */
 final class EdgeAPI: Sendable {
     private static let kPassportHeader: String = "X-Optable-Visitor"
+    private static let passportWait: TimeInterval = 2
 
     let storage: LocalStorage
     let config: OptableConfig
@@ -30,6 +31,9 @@ final class EdgeAPI: Sendable {
     }
 
     private let userAgentStore: Locked<String?>
+
+    /// The request fetching a passport while none is stored, and the requests waiting to send the one it stores.
+    private let passportFetch = Locked<(id: UUID, waiting: [@Sendable () -> Void])?>(nil)
 
     private let jsonEncoder = JSONEncoder()
 
@@ -118,8 +122,68 @@ final class EdgeAPI: Sendable {
 
 // MARK: - Dispatch
 extension EdgeAPI {
-    func dispatch(request: URLRequest, completionHandler: @escaping @Sendable (Data?, URLResponse?, Error?) -> Void) -> URLSessionDataTask {
-        return URLSession.shared.dataTask(with: request) { [storage] data, response, error in
+    private enum Turn {
+        case send, lead, wait
+    }
+
+    /// Sends `request` with the stored passport, and stores the passport the edge answers with.
+    ///
+    /// The edge mints a new visitor for every request that carries no passport. While none is stored, one request
+    /// goes out alone and the others wait to send the passport it stores, so calls made together on a first launch
+    /// share one visitor. When that request fails, or has not answered within `passportWait`, the next one leads.
+    func dispatch(request: URLRequest, completionHandler: @escaping @Sendable (Data?, URLResponse?, Error?) -> Void) {
+        let fetchID = UUID()
+        let turn = passportFetch.withLock { fetch -> Turn in
+            if storage.getPassport() != nil {
+                return .send
+            }
+            if fetch == nil {
+                fetch = (fetchID, [])
+                return .lead
+            }
+            fetch?.waiting.append { [self] in dispatch(request: request, completionHandler: completionHandler) }
+            return .wait
+        }
+
+        switch turn {
+        case .send:
+            send(request, completionHandler: completionHandler)
+        case .lead:
+            DispatchQueue.global().asyncAfter(deadline: .now() + Self.passportWait) { [self] in releaseWaiting(fetchID) }
+            // Once another request has taken the lead, a late answer must not replace the passport it stored.
+            let storesPassport: @Sendable () -> Bool = { [self] in
+                passportFetch.withLock { $0?.id == fetchID } || storage.getPassport() == nil
+            }
+            send(request, storesPassport: storesPassport) { [self] data, response, error in
+                releaseWaiting(fetchID)
+                completionHandler(data, response, error)
+            }
+        case .wait:
+            break
+        }
+    }
+
+    private func releaseWaiting(_ fetchID: UUID) {
+        let waiting = passportFetch.withLock { fetch -> [@Sendable () -> Void] in
+            guard let current = fetch, current.id == fetchID else { return [] }
+            fetch = nil
+            return current.waiting
+        }
+        waiting.forEach { $0() }
+    }
+
+    private func send(
+        _ request: URLRequest,
+        storesPassport: @escaping @Sendable () -> Bool = { true },
+        completionHandler: @escaping @Sendable (Data?, URLResponse?, Error?) -> Void
+    ) {
+        // A request that waited was built before the passport it should carry was stored.
+        var request = request
+        if let passport = storage.getPassport() {
+            request.setValue(passport, forHTTPHeaderField: Self.kPassportHeader)
+        }
+
+        URLSession.shared.dataTask(with: request) { [storage] data, response, error in
             guard let res = response as? HTTPURLResponse, error == nil else {
                 completionHandler(data, response, error)
                 return
@@ -128,11 +192,11 @@ extension EdgeAPI {
                 completionHandler(data, response, error)
                 return
             }
-            if let passport = res.value(forHTTPHeaderField: Self.kPassportHeader) {
+            if let passport = res.value(forHTTPHeaderField: Self.kPassportHeader), storesPassport() {
                 storage.setPassport(passport)
             }
             completionHandler(data, response, error)
-        }
+        }.resume()
     }
 }
 
