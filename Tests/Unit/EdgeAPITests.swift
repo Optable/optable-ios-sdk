@@ -552,4 +552,77 @@ class EdgeAPITests: XCTestCase {
             XCTFail("No body")
         }
     }
+
+    // MARK: Passport
+    func test_dispatch_cold_cache_sends_one_passport() {
+        let sent = dispatchOnColdCache(endpoints: ["targeting", "identify", "witness"])
+
+        XCTAssertEqual(sent.passports, [nil, "visitor-1", "visitor-1"])
+        XCTAssertEqual(sent.stored, "visitor-1")
+    }
+
+    func test_dispatch_cold_cache_hands_the_lead_on_when_the_first_request_fails() {
+        MintingEdge.failNext.withLock { $0 = true }
+
+        let sent = dispatchOnColdCache(endpoints: ["targeting", "identify", "witness"])
+
+        XCTAssertEqual(sent.passports, [nil, nil, "visitor-1"])
+        XCTAssertEqual(sent.stored, "visitor-1")
+    }
+
+    private func dispatchOnColdCache(endpoints: [String]) -> (passports: [String?], stored: String?) {
+        URLProtocol.registerClass(MintingEdge.self)
+        defer { URLProtocol.unregisterClass(MintingEdge.self) }
+
+        let api = EdgeAPI(OptableConfig(tenant: "passport-\(UUID().uuidString)", originSlug: "slug"))
+        defer { UserDefaults.standard.removeObject(forKey: api.storage.passportKey) }
+
+        let answered = expectation(description: "every request answered")
+        answered.expectedFulfillmentCount = endpoints.count
+        for endpoint in endpoints {
+            api.dispatch(request: URLRequest(url: api.buildEdgeAPIURL(endpoint: endpoint)!)) { _, _, _ in answered.fulfill() }
+        }
+        wait(for: [answered], timeout: 5)
+
+        return (MintingEdge.reset(), api.storage.getPassport())
+    }
+}
+
+/// Answers every request the way the edge does: it mints a new visitor when the request carries no passport.
+private final class MintingEdge: URLProtocol {
+    static let failNext = Locked(false)
+    private static let sent = Locked<[String?]>([])
+    private static let minted = Locked(0)
+
+    /// Returns the passport each request was sent with, and forgets them.
+    static func reset() -> [String?] {
+        minted.withLock { $0 = 0 }
+        failNext.withLock { $0 = false }
+        return sent.withLock { sent in
+            defer { sent = [] }
+            return sent
+        }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let passport = request.value(forHTTPHeaderField: "X-Optable-Visitor")
+        Self.sent.withLock { $0.append(passport) }
+
+        var status = 200
+        var headers: [String: String] = [:]
+        if Self.failNext.withLock({ fail in defer { fail = false }; return fail }) {
+            status = 500
+        } else {
+            headers["X-Optable-Visitor"] = passport ?? "visitor-\(Self.minted.withLock { $0 += 1; return $0 })"
+        }
+
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data("{}".utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }

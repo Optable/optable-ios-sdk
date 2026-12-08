@@ -335,7 +335,7 @@ extension OptableSDK {
                 return
             }
             completion(.success(response))
-        }).resume()
+        })
     }
 
     func _targeting(ids: [OptableIdentifier]?, hids: [OptableIdentifier]?, completion: @escaping @Sendable (Result<OptableTargeting, Error>) -> Void) throws {
@@ -375,7 +375,7 @@ extension OptableSDK {
             } catch {
                 completion(.failure(OptableError.targeting("Error parsing JSON response: \(error)")))
             }
-        }).resume()
+        })
     }
 
     func _witness(event: String, properties: [String: Any], completion: @escaping @Sendable (Result<HTTPURLResponse, Error>) -> Void) throws {
@@ -398,7 +398,7 @@ extension OptableSDK {
                 return
             }
             completion(.success(response))
-        }).resume()
+        })
     }
 
     func _profile(traits: [String: Any], id: OptableIdentifier?, neighbors: [OptableIdentifier]?, hids: [OptableIdentifier]?, completion: @escaping @Sendable (Result<OptableTargeting, Error>) -> Void) throws {
@@ -444,7 +444,7 @@ extension OptableSDK {
             } catch {
                 completion(.failure(OptableError.profile("Error parsing JSON response: \(error)")))
             }
-        }).resume()
+        })
     }
 
     func enrichIfNeeded(ids: inout [OptableIdentifier]) {
