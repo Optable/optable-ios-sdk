@@ -16,6 +16,8 @@ Open [OptableSDK.xcodeproj](https://github.com/Optable/optable-ios-sdk/tree/mast
 
 This field is sometimes called the `MARKETING_VERSION` and you should see a diff to `OptableSDK.xcodeproj/project.pbxproj` file once you save your change.
 
+Update `OptableSDK.version` in `Source/OptableSDK.swift` to the same release number. The SDK sends it as `osdk` on every request, and a unit test fails if it doesn't match the Xcode project's version.
+
 If the release is a new major version, also update the version in the README's Swift Package Manager example (`from: "2.0.0"`).
 
 Make sure to commit your changes to the release preparation branch.
