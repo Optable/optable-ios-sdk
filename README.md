@@ -61,15 +61,4 @@ The demo apps depend on the [GAM Mobile Ads SDK for iOS](https://developers.goog
 
 **Build**
 
-`demo-ios-swift` uses Swift Package Manager: open `demo-ios-swift/demo-ios-swift.xcodeproj` in [Xcode](https://developer.apple.com/xcode/), which fetches the dependencies, and build and run from there.
-
-[Cocoapods](https://cocoapods.org/) is required to build `demo-ios-objc`. After cloning the repo, `cd` into its directory and run:
-
-```bash
-cd demo-ios-objc
-
-# Install dependencies
-pod install
-```
-
-Then open the generated `demo-ios-objc.xcworkspace` in [Xcode](https://developer.apple.com/xcode/), and build and run from there.
+Both demos use Swift Package Manager: open `demo-ios-swift/demo-ios-swift.xcodeproj` or `demo-ios-objc/demo-ios-objc.xcodeproj` in [Xcode](https://developer.apple.com/xcode/), which fetches the dependencies, and build and run from there.

@@ -24,11 +24,7 @@ platform :ios do
 
   desc "Builds the demo-ios-objc application"
   lane :demo_objc do
-    Dir.chdir("../demo-ios-objc/.") do
-      sh("pod install")
-      sh("pod update")
-    end
-    gym(workspace: "demo-ios-objc/demo-ios-objc.xcworkspace",
+    gym(project: "demo-ios-objc/demo-ios-objc.xcodeproj",
         scheme: "demo-ios-objc",
         clean: true,
         skip_codesigning: true,

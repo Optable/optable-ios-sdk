@@ -69,12 +69,6 @@ jobs:
           bundler-cache: true
       - name: Build Demo Objective-C
         run: bundle exec fastlane demo_objc
-      - name: Store Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: demo-objc
-          path: ./demo-ios-objc/Pods
-          retention-days: 1
       - name: Store build log
         uses: actions/upload-artifact@v4
         with:
