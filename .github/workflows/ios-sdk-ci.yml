@@ -20,7 +20,7 @@ jobs:
       - name: Bundle install
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.3'
           bundler-cache: true
       - name: Run Tests
         run: bundle exec fastlane tests
@@ -41,7 +41,7 @@ jobs:
       - name: Bundle install
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.3'
           bundler-cache: true
       - name: Build Demo Swift
         id: build-demo-swift
@@ -65,7 +65,7 @@ jobs:
       - name: Bundle install
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.3'
           bundler-cache: true
       - name: Build Demo Objective-C
         run: bundle exec fastlane demo_objc
