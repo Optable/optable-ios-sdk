@@ -96,7 +96,7 @@ If you don't set them, the SDK reads the values that an IAB-compliant consent ma
 | `gppSid` | `IABGPP_GppSID` | `gpp_sid` |
 | `reg` | none | `reg` |
 
-`gdpr` and `gdprConsent` are used together: if either one is missing from the config, the SDK ignores both and uses the `UserDefaults` values instead. `gppSid` falls back to `IABGPP_GppSID` only when `gpp` comes from `UserDefaults` `IABGPP_HDR_GppString` (not the legacy `IABGPP_2_TCString`), so the section IDs always match the string they describe: if you set `gpp` in the config, set `gppSid` too. The CMP stores section IDs separated by underscores (`2_7`); the SDK sends them comma-separated (`2,7`).
+`gdpr` and `gdprConsent` each fall back to their own `UserDefaults` value, so `gdpr` is sent even before the CMP has stored a consent string. `gppSid` falls back to `IABGPP_GppSID` only when `gpp` comes from `UserDefaults` `IABGPP_HDR_GppString` (not the legacy `IABGPP_2_TCString`), so the section IDs always match the string they describe: if you set `gpp` in the config, set `gppSid` too. The CMP stores section IDs separated by underscores (`2_7`); the SDK sends them comma-separated (`2,7`).
 
 If `IABGPP_HDR_GppString` is not set, the SDK also reads `gpp` from `IABGPP_2_TCString`, a key that earlier versions of the SDK used. Empty or whitespace-only values count as not set.
 
