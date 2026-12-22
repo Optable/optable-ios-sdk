@@ -63,7 +63,7 @@ public final class OptableSDK: NSObject {
     /// OptableSDK version, as `ios-<MARKETING_VERSION>-<CURRENT_PROJECT_VERSION>`.
     /// A constant because Swift Package Manager links the SDK into the app, where reading it from
     /// `Bundle(for: OptableSDK.self)` returns the app's own version.
-    static let version = "ios-1.4.0-1"
+    static let version = "ios-2.0.0-1"
 }
 
 // MARK: - Sendable
