@@ -1,3 +1,4 @@
+<!-- Title: `type(scope): summary` (conventional commits), scope optional, `!` after the type or scope for a breaking change. ex: `fix(objc): don't hash a raw e/p SHA-256 twice when it has whitespace`, `feat!: add OptableIdentifier.raw for pre-encoded identifiers`. Types: feat|fix|perf|refactor|test|docs|ci|chore -->
 ## Why
 
 <!-- What problem does this solve? Link Slack/Sentry/issue if relevant -->
