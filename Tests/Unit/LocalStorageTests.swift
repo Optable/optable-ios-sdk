@@ -181,6 +181,25 @@ class LocalStorageTests: XCTestCase {
      `setTargeting(_:)` that stores a fresh one, then resume and clear it. Whichever order the two calls
      serialize in, a fresh entry must be readable afterwards.
      */
+    func testChangingHostAfterInitKeepsEachDCNsPassportAndTargeting() {
+        // A tenant unique to this run, since UserDefaults outlives it.
+        let config = OptableConfig(tenant: "tenant-\(UUID().uuidString)", originSlug: "slug")
+        let storage = LocalStorage(config)
+
+        config.host = "na.edge.optable.co"
+        storage.setPassport("na-passport")
+        storage.setTargeting(OptableTargeting(optableTargeting: kOptableTargeting as! [String: Any]))
+
+        config.host = "eu.edge.optable.co"
+        XCTAssertNil(storage.getPassport())
+        XCTAssertNil(storage.getTargeting(cacheTTL: OptableConfig.defaultCacheTTL))
+        storage.setPassport("eu-passport")
+
+        config.host = "na.edge.optable.co"
+        XCTAssertEqual(storage.getPassport(), "na-passport")
+        XCTAssertNotNil(storage.getTargeting(cacheTTL: OptableConfig.defaultCacheTTL))
+    }
+
     func testConcurrentReadOfExpiredEntryDoesNotWipeFreshWrite() {
         let storage = makeStorageWithStoredTargeting()
         let freshTargeting = OptableTargeting(
