@@ -67,7 +67,7 @@ public final class OptableSDKIdentifier: NSObject, Sendable {
         // A raw "e" or "p" carries either a plaintext value or one that is already
         // hashed, so the value itself decides which. Without this, a caller passing
         // "e" with a SHA256 would have it hashed a second time.
-        if Self.isSHA256Hex(value) {
+        if Self.isSHA256Hex(value.trimmingCharacters(in: .whitespacesAndNewlines)) {
             if type == .emailAddress {
                 type = .HEM
                 customIdx = nil
