@@ -73,3 +73,28 @@ pod install
 ```
 
 Then open the generated `demo-ios-objc.xcworkspace` in [Xcode](https://developer.apple.com/xcode/), and build and run from there.
+
+## Pull Request Titles
+
+PR titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with an optional scope, and a `!` after the type or scope for a breaking change:
+
+```
+type(scope): summary
+```
+
+Examples:
+
+```
+fix: send gdpr without a consent string
+fix(objc): don't hash a raw e/p SHA-256 twice when it has whitespace
+chore: build the Objective-C demo with SPM and drop CocoaPods
+feat!: add OptableIdentifier.raw for pre-encoded identifiers
+```
+
+Types, closed list: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `ci`, `chore`.
+
+- Start the summary lowercase, in the imperative mood (`add`, not `adds` or `added`), with no trailing period.
+- Keep the whole title under 72 characters.
+- The scope is optional. Add it when it helps place the change, in one short lowercase word.
+- For a breaking change, add the `!` and tick "Breaking change" in the PR description.
+- Dependabot PRs keep the title Dependabot gives them.
